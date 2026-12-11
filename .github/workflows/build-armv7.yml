@@ -1,0 +1,31 @@
+name: Build Kaggle CLI for ARMv7 Linux
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/build-armv7.yml"
+      - "requirements.txt"
+
+jobs:
+  build-armv7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable ARMv7 emulation
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      - name: Build ARMv7 Linux wheelhouse
+        run: |
+          mkdir -p wheelhouse
+          docker run --rm --platform linux/arm/v7 \
+            -v "$PWD/wheelhouse:/wheelhouse" \
+            python:3.11-bookworm \
+            sh -lc "python -m pip install --upgrade pip wheel && python -m pip wheel --wheel-dir=/wheelhouse kaggle"
+      - name: Upload ARMv7 Linux wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-cli-linux-armv7-py311
+          path: wheelhouse/
+          if-no-files-found: error
